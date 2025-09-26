@@ -40,6 +40,12 @@ def softmax_loss_naive(W, X, y, reg):
 
         loss -= logp[y[i]]  # negative log probability is the loss
 
+        for j in range(num_classes):
+            if j != y[i]:
+                dW[:, j] += X[i] * p[j]
+            else:
+                dW[:, j] += X[i] * (p[j] - 1)
+
 
     # normalized hinge loss plus regularization
     loss = loss / num_train + reg * np.sum(W * W)
@@ -53,6 +59,7 @@ def softmax_loss_naive(W, X, y, reg):
     # code above to compute the gradient.                                       #
     #############################################################################
 
+    dW = dW / num_train + 2 * reg * W
 
     return loss, dW
 
@@ -66,6 +73,9 @@ def softmax_loss_vectorized(W, X, y, reg):
     # Initialize the loss and gradient to zero.
     loss = 0.0
     dW = np.zeros_like(W)
+    N = X.shape[0]
+    D = X.shape[1]
+    C = W.shape[1]
 
 
     #############################################################################
@@ -74,6 +84,14 @@ def softmax_loss_vectorized(W, X, y, reg):
     # result in loss.                                                           #
     #############################################################################
 
+    scores = X.dot(W)
+    scores -= np.max(scores)
+
+    p = np.exp(scores)
+    p /= p.sum(axis=1, keepdims=True)  # normalize
+
+    loss = -np.sum(np.log(p[np.arange(N), y])) / N
+    loss += reg * np.sum(W * W)
 
     #############################################################################
     # TODO:                                                                     #
@@ -85,5 +103,8 @@ def softmax_loss_vectorized(W, X, y, reg):
     # loss.                                                                     #
     #############################################################################
 
+    dScores = p
+    dScores[np.arange(N), y] -= 1
+    dW = X.T.dot(dScores) / N + 2 * reg * W
 
     return loss, dW
